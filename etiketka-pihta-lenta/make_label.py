@@ -1,14 +1,16 @@
 """Наклейка-лента 140x28 мм (вылет 2 мм): PDF CMYK в кривых, SVG, PNG, примерка.
 pip install fonttools uharfbuzz reportlab pypdf pillow numpy
-python3 make_label.py [исходное_фото.jpg]"""
+python3 make_label.py [исходное_фото.jpg] [--prozrachnaya]"""
 import math, sys, subprocess, pathlib
 import numpy as np, uharfbuzz as hb
 from reportlab.pdfgen import canvas
+TR="--prozrachnaya" in sys.argv; ARGS=[a for a in sys.argv[1:] if a[:2]!="--"]
+NAME="pihta-prozrachnaya" if TR else "pihta-lenta"
 HERE=pathlib.Path(__file__).parent
 W,H,BL=140,28,2
 NAVY,CREAM="#071B33","#F4E9DA"
 C_NAVY,C_CREAM=(1,.85,.35,.50),(.03,.07,.14,0)
-paths=[]; navy_paths=[]
+paths=[]; navy_paths=[]; discs=[]
 # ---------- ТЕКСТ, который можно менять ----------
 NOTES=[("Верхние ноты","хвоя, бергамот"),("Ноты сердца","пихта, кедр"),("Базовые ноты","смола, мох")]
 STEPS=[["Снимите крышку","и установите палочки","в ёмкость."],
@@ -18,7 +20,7 @@ STEPS=[["Снимите крышку","и установите палочки","
 # ---------- шрифты ----------
 def font(f,w):
     F=hb.Font(hb.Face(hb.Blob.from_file_path(str(HERE/f)))); F.set_variations({"wght":w}); return F
-TITLE=font("Unbounded.ttf",300); REG=font("Onest.ttf",400); BOLD=font("Onest.ttf",600)
+TITLE=font("Unbounded.ttf",400 if TR else 300); REG=font("Onest.ttf",500 if TR else 400); BOLD=font("Onest.ttf",700 if TR else 600)
 def shape(F,t):
     b=hb.Buffer(); b.add_str(t); b.guess_segment_properties(); hb.shape(F,b); return list(zip(b.glyph_infos,b.glyph_positions))
 def width(F,t,s,tr=0): return sum(p.x_advance for _,p in shape(F,t))*s/F.face.upem+tr*(len(t)-1)
@@ -74,7 +76,7 @@ def sprig(ox,oy,k):
     for i in range(n,len(paths)): paths[i]=[(o,[(ox+a*k,oy+b*k) for a,b in q]) for o,q in paths[i]]
 # ---------- 1. лицо (центр x≈34) ----------
 text(REG,"АРОМАДИФФУЗОР",10.2,8.6,2.1,.42)
-text(TITLE,"ПИХТА",10,16.8,7.8,-.05)
+text(TITLE,"ПИХТА",10,16.8,7.55 if TR else 7.8,-.05)
 text(REG,"50 ml",10.2,22.4,2.6,.12)
 rect(44,6.9,.15,15.6)
 for i,(a,b) in enumerate(NOTES):
@@ -82,35 +84,40 @@ for i,(a,b) in enumerate(NOTES):
 # ---------- 2. инструкция ----------
 for i,st in enumerate(STEPS):
     x=70+(i%2)*26; y=6.1+(i//2)*11
-    disc(x+1.35,y-.72,1.35); text(BOLD,str(i+1),x+1.35,y,2.0,0,"c",navy_paths)
+    disc(x+1.35,y-.72,1.35); discs.append(paths[-1]); text(BOLD,str(i+1),x+1.35,y,2.0,0,"c",navy_paths)
     for j,l in enumerate(st): text(REG,l,x+4,y+j*2.45,2.0,.02)
 # ---------- 3. ветка и происхождение ----------
 sprig(123.3,5.6,.86)
 text(REG,"Сделано",129.6,21.0,2.0,.05,"c"); text(REG,"в Якутии",129.6,23.45,2.0,.05,"c")
+# ---------- прозрачный вариант: один тёмно-синий цвет, цифры вырублены в кружках ----------
+if TR:
+    paths=[p for p in paths if not any(p is q for q in discs)]; navy_paths=[a+b for a,b in zip(discs,navy_paths)]
+INK,C_INK=(NAVY,C_NAVY) if TR else (CREAM,C_CREAM)
 # ---------- вывод ----------
 def d(p): return "".join(o+" ".join(f"{a:.3f},{b:.3f}" for a,b in q) for o,q in p)
-def svg(b): return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W+2*b}mm" height="{H+2*b}mm" viewBox="{-b} {-b} {W+2*b} {H+2*b}"><rect x="{-b}" y="{-b}" width="{W+2*b}" height="{H+2*b}" fill="{NAVY}"/>'+"".join(f'<g fill="{c}">'+"".join(f'<path d="{d(p)}"/>' for p in P)+"</g>" for c,P in((CREAM,paths),(NAVY,navy_paths)))+"</svg>"
-(HERE/"pihta-lenta.svg").write_text(svg(BL)); 
-mm=72/25.4; OUT=HERE/"pihta-lenta-pechat.pdf"; c=canvas.Canvas(str(HERE/"pihta-lenta-pechat.pdf"),pagesize=((W+2*BL)*mm,(H+2*BL)*mm)); c.setTitle("Аромадиффузор «Пихта», 140x28 мм + вылет 2 мм")
+def svg(b): return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W+2*b}mm" height="{H+2*b}mm" viewBox="{-b} {-b} {W+2*b} {H+2*b}">'+('' if TR else f'<rect x="{-b}" y="{-b}" width="{W+2*b}" height="{H+2*b}" fill="{NAVY}"/>')+"".join(f'<g fill="{c}" fill-rule="{fr}">'+"".join(f'<path d="{d(p)}"/>' for p in P)+"</g>" for c,P,fr in((INK,paths,"nonzero"),(NAVY,navy_paths,"evenodd")))+"</svg>"
+(HERE/(NAME+".svg")).write_text(svg(BL)); 
+mm=72/25.4; OUT=HERE/(NAME+"-pechat.pdf"); c=canvas.Canvas(str(HERE/(NAME+"-pechat.pdf")),pagesize=((W+2*BL)*mm,(H+2*BL)*mm)); c.setTitle("Аромадиффузор «Пихта», 140x28 мм + вылет 2 мм")
 c.setTrimBox((BL*mm,BL*mm,(W+BL)*mm,(H+BL)*mm)); c.setBleedBox((0,0,(W+2*BL)*mm,(H+2*BL)*mm))
-c.setFillColorCMYK(*C_NAVY); c.rect(0,0,(W+2*BL)*mm,(H+2*BL)*mm,stroke=0,fill=1)
-for col,P in((C_CREAM,paths),(C_NAVY,navy_paths)):
+
+if not TR: c.setFillColorCMYK(*C_NAVY); c.rect(0,0,(W+2*BL)*mm,(H+2*BL)*mm,stroke=0,fill=1)
+for col,P,fm in((C_INK,paths,1),(C_NAVY,navy_paths,0)):
     c.setFillColorCMYK(*col)
     for p in P:
         o=c.beginPath()
         for op,q in p: {"M":o.moveTo,"L":o.lineTo,"C":o.curveTo,"Z":o.close}[op](*[k for a,b in q for k in((a+BL)*mm,(H+BL-b)*mm)])
-        c.drawPath(o,stroke=0,fill=1,fillMode=1)
+        c.drawPath(o,stroke=0,fill=1,fillMode=fm)
 c._preamble="1 0 0 1 0 0 cm"; c.save()
 from pypdf import PdfReader, PdfWriter      # убрать неиспользуемую Helvetica, которую reportlab добавляет сам
-w=PdfWriter(clone_from=PdfReader(OUT)); w.pages[0]["/Resources"].pop("/Font",None); w.compress_identical_objects(remove_orphans=True); w.write(OUT)
+w=PdfWriter(clone_from=PdfReader(OUT)); w.pages[0]["/Resources"].pop("/Font",None); w.compress_identical_objects(remove_unreferenced=True); w.write(OUT)
 (HERE/"_t.html").write_text("<style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style>"+svg(0))
-js=f"""const{{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage({{viewport:{{width:1400,height:280}},deviceScaleFactor:2.5}});await p.goto('file://{HERE.resolve()}/_t.html');await p.screenshot({{path:'{HERE.resolve()}/pihta-lenta.png'}});await b.close()}})()"""
+js=f"""const{{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage({{viewport:{{width:1400,height:280}},deviceScaleFactor:2.5}});await p.goto('file://{HERE.resolve()}/_t.html');await p.screenshot({{path:'{HERE.resolve()}/{NAME}.png',omitBackground:true}});await b.close()}})()"""
 subprocess.run(["node","-e",js],check=True); (HERE/"_t.html").unlink()
 # ---------- примерка: R=23 мм, центр лица x=33.8 ----------
-if len(sys.argv)>1:
+if ARGS:
     from PIL import Image, ImageOps
-    ph=ImageOps.exif_transpose(Image.open(sys.argv[1])).convert("RGB"); k=ph.width/1500; A=np.asarray(ph).astype(float)/255
-    L=np.asarray(Image.open(HERE/"pihta-lenta.png").convert("RGB")).astype(float)/255
+    ph=ImageOps.exif_transpose(Image.open(ARGS[0])).convert("RGB"); k=ph.width/1500; A=np.asarray(ph).astype(float)/255
+    L=np.asarray(Image.open(HERE/(NAME+".png")).convert("RGBA")).astype(float)/255
     cx,R=886*k,165*k; ppm=R/23; top=1036*k; S=4
     X0,X1,Y0,Y1=int(cx-R-3),int(cx+R+4),int(top-8),int(top+H*ppm+50*k)
     yy,xx=np.mgrid[0:(Y1-Y0)*S,0:(X1-X0)*S]; X=(xx+.5)/S+X0; Y=(yy+.5)/S+Y0
@@ -120,7 +127,9 @@ if len(sys.argv)>1:
     col=L[np.clip((ly*n).astype(int),0,L.shape[0]-1),np.clip((lx*n).astype(int),0,L.shape[1]-1)]
     shade=.62+.42*np.clip(np.cos(th*.98+.25),0,1)**.8*(abs(u)<1)
     gl=.10*np.exp(-((u-.80)/.07)**2)+.05*np.exp(-((u+.72)/.10)**2)+.025*np.exp(-((u+.1)/.35)**2)
+    op=ok*col[...,3]*(.93 if TR else 1); film=ok*.035*TR; col=col[...,:3]
+    if TR: col=np.array([7,27,51])/255
     col=col*shade[...,None]+gl[...,None]*np.array([1,.96,.92])+.008
     ds=lambda z:z.reshape(Y1-Y0,S,X1-X0,S,-1).mean((1,3))
-    a=ds(ok*1.); cc=ds(col*ok[...,None]); reg=A[Y0:Y1,X0:X1]; reg[:]=reg*(1-a)+cc
-    Image.fromarray((A.clip(0,1)*255).round().astype("uint8")).save(HERE/"primerka.jpg",quality=93)
+    a=ds(op); cc=ds(col*op[...,None]); reg=A[Y0:Y1,X0:X1]; f=ds(film); reg[:]=reg*(1-f)+f; reg[:]=reg*(1-a)+cc
+    Image.fromarray((A.clip(0,1)*255).round().astype("uint8")).save(HERE/("primerka-prozrachnaya.jpg" if TR else "primerka.jpg"),quality=93)
