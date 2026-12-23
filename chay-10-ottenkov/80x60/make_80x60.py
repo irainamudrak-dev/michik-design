@@ -41,7 +41,7 @@ t=[]
 z=9.2; tr=fit(SERIF,"10 ОТТЕНКОВ",W-2*M+.9,z)
 text(SERIF,"10 ОТТЕНКОВ",M-.8,23.2,z,tr,to=t); text(SERIF,"ВКУСА",M-.3,33.8,z,tr,to=t)
 text(SEMI,"АВТОРСКИЕ КУПАЖИ",M,45,2.55,.34,to=t); text(SEMI,"10 видов чая",W-M,45,2.9,.03,"r",to=t)
-front=[(WHITE,t)]
+front=[(WHITE,t)]; t_front=t
 # ---------- оборот ----------
 TXT=["Десять разных характеров, собранных в одной чайной композиции. Ягодная сладость малины и вишни, нежные цветочные оттенки жасмина и розы, свежесть марокканской мяты, фруктовые акценты и лёгкая пряность имбиря. Зелёные чаи и травяные ноты дополняют это необычное сочетание.",
      "Каждая чашка раскрывается по-своему, создавая многогранный вкус, который хочется исследовать снова и снова."]
@@ -70,7 +70,8 @@ def pdf(name,title,L):
             for op,q in p: {"M":o.moveTo,"L":o.lineTo,"C":o.curveTo,"Z":o.close}[op](*[k for a,b in q for k in((a+BL)*mm,(H+BL-b)*mm)])
             c.drawPath(o,stroke=0,fill=1,fillMode=1)
     c.save(); w=PdfWriter(clone_from=PdfReader(out)); w.pages[0]["/Resources"].pop("/Font",None); w.compress_identical_objects(remove_unreferenced=True); w.write(out)
-pdf("lico-80x60-pechat.pdf","10 оттенков вкуса, лицо 80x60 мм, одна краска White",front); pdf("oborot-80x60-pechat.pdf","10 оттенков вкуса, оборот 80x60 мм",back)
+pdf("lico-80x60-pechat.pdf","10 оттенков вкуса, лицо 80x60 мм, одна краска White",front); pdf("lico-80x60-belyy.pdf","10 оттенков вкуса, лицо 80x60 мм, белый",[((WHITE[0],CMYKColorSep(0,0,0,0,spotName="White",density=1)),t_front)])   # тот же макет, белый и на экране
+pdf("oborot-80x60-pechat.pdf","10 оттенков вкуса, оборот 80x60 мм",back)
 for n,L in(("lico-80x60",front),("oborot-80x60",back)):
     (HERE/(n+".svg")).write_text(svg(L,BL)); (HERE/"_t.html").write_text("<style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style>"+svg(L))
     js=f"""const{{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage({{viewport:{{width:800,height:600}},deviceScaleFactor:2.3622}});await p.goto('file://{HERE}/_t.html');await p.screenshot({{path:'{HERE}/{n}.png',omitBackground:true}});await b.close()}})()"""
