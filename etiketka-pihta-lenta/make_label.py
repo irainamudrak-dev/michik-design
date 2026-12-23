@@ -76,11 +76,14 @@ def sprig(ox,oy,k):
     for i in range(n,len(paths)): paths[i]=[(o,[(ox+a*k,oy+b*k) for a,b in q]) for o,q in paths[i]]
 # ---------- 1. лицо (центр x≈34) ----------
 text(REG,"АРОМАДИФФУЗОР",10.2,8.6,2.1,.42)
-text(TITLE,"ПИХТА",10,16.8,7.55 if TR else 7.8,-.05)
+DX=-3.5 if TR else 0       # сдвиг блока нот
+if TR:                      # «ПИХТА» ровно по ширине строки «АРОМАДИФФУЗОР»
+    ts=(width(REG,"АРОМАДИФФУЗОР",2.1,.42)+.2)/width(TITLE,"ПИХТА",1); text(TITLE,"ПИХТА",9.8,16.3,ts); print("кегль ПИХТА, мм:",round(ts,2))
+else: text(TITLE,"ПИХТА",10,16.8,7.8,-.05)
 text(REG,"50 ml",10.2,22.4,2.6,.12)
-rect(44,6.9,.15,15.6)
+rect(44+DX,6.9,.15,15.6)
 for i,(a,b) in enumerate(NOTES):
-    text(BOLD,a,46.4,8.6+i*5.7,2.0,.03); text(REG,b,46.4,11.1+i*5.7,2.0,.03)
+    text(BOLD,a,46.4+DX,8.6+i*5.7,2.0,.03); text(REG,b,46.4+DX,11.1+i*5.7,2.0,.03)
 # ---------- 2. инструкция ----------
 for i,st in enumerate(STEPS):
     x=70+(i%2)*26; y=6.1+(i//2)*11
@@ -122,7 +125,7 @@ if ARGS:
     X0,X1,Y0,Y1=int(cx-R-3),int(cx+R+4),int(top-8),int(top+H*ppm+50*k)
     yy,xx=np.mgrid[0:(Y1-Y0)*S,0:(X1-X0)*S]; X=(xx+.5)/S+X0; Y=(yy+.5)/S+Y0
     u=(X-cx)/R; th=np.arcsin(np.clip(u,-1,1)); v=(Y-top)/(H*ppm); sag=(14+15*np.clip(v,0,1))*k
-    lx=33.8+th*23; ly=(Y-top-sag*np.cos(th))/ppm
+    lx=(32.6 if TR else 33.8)+th*23; ly=(Y-top-sag*np.cos(th))/ppm
     ok=(abs(u)<1)&(ly>0)&(ly<H)&(lx>0)&(lx<W); n=L.shape[1]/W
     col=L[np.clip((ly*n).astype(int),0,L.shape[0]-1),np.clip((lx*n).astype(int),0,L.shape[1]-1)]
     shade=.62+.42*np.clip(np.cos(th*.98+.25),0,1)**.8*(abs(u)<1)
