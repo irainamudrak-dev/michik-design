@@ -42,7 +42,7 @@ for k in(0,1):
     c.drawPath(o,stroke=0,fill=1,fillMode=1); c.showPage()
 c.save()
 # ---------- лист А4 1:1 ----------
-COL=[("белый","#F6F5F3","#DEDDDA",0),("розовый","#F3CFCD","#DDB1AF",0),("кремовый","#F2E3BC","#D9C797",0),("бордовый","#9E2A40","#741B2D",1),("чёрный","#1B1A1C","#38363A",1)]
+COL=[("белый","#F6F5F3","#DEDDDA",0),("розовый","#F3CFCD","#DDB1AF",0),("бежевый","#F2E3BC","#D9C797",0),("бордовый","#9E2A40","#741B2D",1),("чёрный","#1B1A1C","#38363A",1)]
 g=[]; y0=66; T=lambda x,y,s,t,a="middle",w=400,c="#33253F":g.append(f'<text x="{x}" y="{y}" font-size="{s}" text-anchor="{a}" font-weight="{w}" fill="{c}">{t}</text>')
 T(20,20,7,"Логотип «Мичик» на флакон","start",600); T(20,27,3.6,"Масштаб 1:1. Печатайте в размере 100%, без подгонки под страницу.","start")
 for i,(n,m,sh,w) in enumerate(COL):
@@ -77,4 +77,4 @@ if len(sys.argv)>1:
     m.paste(q,(round(cx*SS-q.width/2),round(cy*SS-q.height/2))); m=m.resize(ph.size,Image.LANCZOS).filter(ImageFilter.GaussianBlur(.5))
     P=np.asarray(ph)/255.; G=np.asarray(ph.convert("L").filter(ImageFilter.GaussianBlur(3)))/255.; al=np.asarray(m)[...,None]/255*.95
     sh=np.clip(G/np.median(G[al[...,0]>.5]),.8,1.2)[...,None]; ink=np.array([0x33,0x25,0x3f])/255
-    Image.fromarray(((P*(1-al)+np.clip(ink*sh,0,1)*al)*255).round().astype("uint8")).save(HERE/"primerka-kremoviy.jpg",quality=95,subsampling=0)
+    Image.fromarray(((P*(1-al)+np.clip(ink*sh,0,1)*al)*255).round().astype("uint8")).save(HERE/"primerka-bezheviy.jpg",quality=95,subsampling=0)
