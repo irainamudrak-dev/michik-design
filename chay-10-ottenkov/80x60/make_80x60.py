@@ -8,8 +8,6 @@ from PIL import Image, ImageOps, ImageDraw, ImageFilter
 HERE=pathlib.Path(__file__).parent.resolve(); W,H,BL,M,mm=80,60,2,8,72/25.4
 WHITE=("#FFFFFF",CMYKColorSep(.25,0,0,.30,spotName="White",density=1))   # на экране PDF белила показаны серо-голубым
 CREAM=("#F6F0E3",(.02,.04,.11,0)); INK=("#2F2A24",(.45,.50,.60,.75))
-TEN=[("#E6D9B0",(.08,.11,.35,0)),("#D8B49E",(.13,.31,.36,0)),("#BC8579",(.23,.52,.48,.04)),("#8B4848",(.28,.78,.62,.25)),("#A35F3A",(.24,.68,.85,.14)),
-     ("#C48F4E",(.20,.45,.79,.04)),("#B6A568",(.29,.30,.69,.03)),("#8B9669",(.46,.28,.68,.06)),("#5E7159",(.60,.36,.65,.22)),("#43392F",(.50,.58,.68,.56))]
 def font(f,w=None):
     F=hb.Font(hb.Face(hb.Blob.from_file_path(str(HERE.parent/"fonts"/f))))
     if w: F.set_variations({"wght":w})
@@ -36,33 +34,20 @@ def text(F,t,x,y,s,tr=0,align="l",to=None):
         x+=p.x_advance*k+tr
 
 def rect(x,y,w,h): return [("M",[(x,y)]),("L",[(x+w,y)]),("L",[(x+w,y+h)]),("L",[(x,y+h)]),("Z",[])]
-def leaf(x,base,h,w,ch=0):
-    """Стоячий лист: ch — поджатие белой подложки, мм."""
-    t=base-h+ch*2.2; b=base-ch*2.2; r=w/2-ch; H=b-t
-    return [("M",[(x,b)]),("C",[(x-r*1.02,b-H*.16),(x-r*1.55,t+H*.42),(x,t)]),("C",[(x+r*1.55,t+H*.42),(x+r*1.02,b-H*.16),(x,b)]),("Z",[])]
 SEMI=font("Onest.ttf",600)
-def rev(p):
-    """Обход контура в обратную сторону (для сквозного просвета)."""
-    pts=[p[0][1][0]]; seg=[]
-    for op,q in p[1:-1]: seg.append((op,[pts[-1]]+q)); pts.append(q[-1])
-    return [("M",[pts[-1]])]+[(op,q[::-1][1:]) for op,q in seg[::-1]]+[("Z",[])]
 def fit(F,s,w,size): return (w-width(F,s,size))/(len(s)-1)
-HT=[12.5,15.5,13.5,17.5,14.5,18.5,16,19,15,13]
 # ---------- лицо ----------
-t=[]; base=26.6; step=(W-2*M-5.8)/9
-for i,h in enumerate(HT):
-    x=M+2.9+i*step; t.append(leaf(x,base,h,5.9)+rev(leaf(x,base,h,5.9,.34))); t.append(rect(x-.13,base-h*.66,.26,h*.66-1.4))
-z=8.3; tr=fit(SERIF,"10 ОТТЕНКОВ",W-2*M+.9,z)
-text(SERIF,"10 ОТТЕНКОВ",M-.75,37.2,z,tr,to=t); text(SERIF,"ВКУСА",M-.25,46,z,tr,to=t)
-text(SEMI,"АВТОРСКИЕ КУПАЖИ",M,54.2,2.55,.34,to=t); text(SEMI,"10 видов чая",W-M,54.2,2.9,.03,"r",to=t)
+t=[]
+z=9.2; tr=fit(SERIF,"10 ОТТЕНКОВ",W-2*M+.9,z)
+text(SERIF,"10 ОТТЕНКОВ",M-.8,23.2,z,tr,to=t); text(SERIF,"ВКУСА",M-.3,33.8,z,tr,to=t)
+text(SEMI,"АВТОРСКИЕ КУПАЖИ",M,45,2.55,.34,to=t); text(SEMI,"10 видов чая",W-M,45,2.9,.03,"r",to=t)
 front=[(WHITE,t)]
 # ---------- оборот ----------
 TXT=["Десять разных характеров, собранных в одной чайной композиции. Ягодная сладость малины и вишни, нежные цветочные оттенки жасмина и розы, свежесть марокканской мяты, фруктовые акценты и лёгкая пряность имбиря. Зелёные чаи и травяные ноты дополняют это необычное сочетание.",
      "Каждая чашка раскрывается по-своему, создавая многогранный вкус, который хочется исследовать снова и снова."]
 back=[(CREAM,[rect(-BL,-BL,W+2*BL,H+2*BL)])]
 MB=6
-for i,c in enumerate(TEN): back.append((c,[leaf(MB+.9+i*2.6,10.4,HT[i]*.29,1.75)]))
-t=[]; y=15.6; z,lead=2.6,3.55
+t=[]; y=10.5; z,lead=2.65,3.8
 for p in TXT:
     ln=""
     for w in p.split()+[None]:
