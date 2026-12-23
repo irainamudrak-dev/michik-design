@@ -1,4 +1,4 @@
-"""Наклейка-лента 140x28 мм (вылет 2 мм): PDF CMYK в кривых, SVG, PNG, примерка.
+"""Наклейка-лента 156x31 мм (вылет 2 мм): PDF CMYK в кривых, SVG, PNG, примерка.
 pip install fonttools uharfbuzz reportlab pypdf pillow numpy
 python3 make_label.py [исходное_фото.jpg] [--prozrachnaya]"""
 import math, sys, subprocess, pathlib
@@ -7,7 +7,8 @@ from reportlab.pdfgen import canvas
 TR="--prozrachnaya" in sys.argv; ARGS=[a for a in sys.argv[1:] if a[:2]!="--"]
 NAME="pihta-prozrachnaya" if TR else "pihta-lenta"
 HERE=pathlib.Path(__file__).parent
-W,H,BL=140,28,2
+W,H,BL=156,31,2            # флакон: окружность ~162 мм (по рулетке), D ~51.6 мм
+K=W/140                     # макет построен в сетке 140x28 и увеличен под размер флакона
 NAVY,CREAM="#071B33","#F4E9DA"
 C_NAVY,C_CREAM=(1,.85,.35,.50),(.03,.07,.14,0)
 paths=[]; navy_paths=[]; discs=[]
@@ -92,6 +93,7 @@ for i,st in enumerate(STEPS):
 # ---------- 3. ветка и происхождение ----------
 sprig(123.3,5.6,.86)
 text(REG,"Сделано",129.6,21.0,2.0,.05,"c"); text(REG,"в Якутии",129.6,23.45,2.0,.05,"c")
+for p in paths+navy_paths: p[:]=[(o,[(a*K,b*K+(H-28*K)/2) for a,b in q]) for o,q in p]
 # ---------- прозрачный вариант: один тёмно-синий цвет, цифры вырублены в кружках ----------
 if TR:
     paths=[p for p in paths if not any(p is q for q in discs)]; navy_paths=[a+b for a,b in zip(discs,navy_paths)]
@@ -100,7 +102,7 @@ INK,C_INK=(NAVY,C_NAVY) if TR else (CREAM,C_CREAM)
 def d(p): return "".join(o+" ".join(f"{a:.3f},{b:.3f}" for a,b in q) for o,q in p)
 def svg(b): return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W+2*b}mm" height="{H+2*b}mm" viewBox="{-b} {-b} {W+2*b} {H+2*b}">'+('' if TR else f'<rect x="{-b}" y="{-b}" width="{W+2*b}" height="{H+2*b}" fill="{NAVY}"/>')+"".join(f'<g fill="{c}" fill-rule="{fr}">'+"".join(f'<path d="{d(p)}"/>' for p in P)+"</g>" for c,P,fr in((INK,paths,"nonzero"),(NAVY,navy_paths,"evenodd")))+"</svg>"
 (HERE/(NAME+".svg")).write_text(svg(BL)); 
-mm=72/25.4; OUT=HERE/(NAME+"-pechat.pdf"); c=canvas.Canvas(str(HERE/(NAME+"-pechat.pdf")),pagesize=((W+2*BL)*mm,(H+2*BL)*mm)); c.setTitle("Аромадиффузор «Пихта», 140x28 мм + вылет 2 мм")
+mm=72/25.4; OUT=HERE/(NAME+"-pechat.pdf"); c=canvas.Canvas(str(HERE/(NAME+"-pechat.pdf")),pagesize=((W+2*BL)*mm,(H+2*BL)*mm)); c.setTitle("Аромадиффузор «Пихта», 156x31 мм + вылет 2 мм")
 c.setTrimBox((BL*mm,BL*mm,(W+BL)*mm,(H+BL)*mm)); c.setBleedBox((0,0,(W+2*BL)*mm,(H+2*BL)*mm))
 
 if not TR: c.setFillColorCMYK(*C_NAVY); c.rect(0,0,(W+2*BL)*mm,(H+2*BL)*mm,stroke=0,fill=1)
@@ -114,18 +116,18 @@ c._preamble="1 0 0 1 0 0 cm"; c.save()
 from pypdf import PdfReader, PdfWriter      # убрать неиспользуемую Helvetica, которую reportlab добавляет сам
 w=PdfWriter(clone_from=PdfReader(OUT)); w.pages[0]["/Resources"].pop("/Font",None); w.compress_identical_objects(remove_unreferenced=True); w.write(OUT)
 (HERE/"_t.html").write_text("<style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style>"+svg(0))
-js=f"""const{{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage({{viewport:{{width:1400,height:280}},deviceScaleFactor:2.5}});await p.goto('file://{HERE.resolve()}/_t.html');await p.screenshot({{path:'{HERE.resolve()}/{NAME}.png',omitBackground:true}});await b.close()}})()"""
+js=f"""const{{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage({{viewport:{{width:{W*10},height:{H*10}}},deviceScaleFactor:2.5}});await p.goto('file://{HERE.resolve()}/_t.html');await p.screenshot({{path:'{HERE.resolve()}/{NAME}.png',omitBackground:true}});await b.close()}})()"""
 subprocess.run(["node","-e",js],check=True); (HERE/"_t.html").unlink()
-# ---------- примерка: R=23 мм, центр лица x=33.8 ----------
+# ---------- примерка: R=25.8 мм ----------
 if ARGS:
     from PIL import Image, ImageOps
     ph=ImageOps.exif_transpose(Image.open(ARGS[0])).convert("RGB"); k=ph.width/1500; A=np.asarray(ph).astype(float)/255
     L=np.asarray(Image.open(HERE/(NAME+".png")).convert("RGBA")).astype(float)/255
-    cx,R=886*k,165*k; ppm=R/23; top=1036*k; S=4
+    cx,R=886*k,165*k; ppm=R/25.8; top=1036*k; S=4
     X0,X1,Y0,Y1=int(cx-R-3),int(cx+R+4),int(top-8),int(top+H*ppm+50*k)
     yy,xx=np.mgrid[0:(Y1-Y0)*S,0:(X1-X0)*S]; X=(xx+.5)/S+X0; Y=(yy+.5)/S+Y0
     u=(X-cx)/R; th=np.arcsin(np.clip(u,-1,1)); v=(Y-top)/(H*ppm); sag=(14+15*np.clip(v,0,1))*k
-    lx=(32.6 if TR else 33.8)+th*23; ly=(Y-top-sag*np.cos(th))/ppm
+    lx=(32.6 if TR else 33.8)*K+th*25.8; ly=(Y-top-sag*np.cos(th))/ppm
     ok=(abs(u)<1)&(ly>0)&(ly<H)&(lx>0)&(lx<W); n=L.shape[1]/W
     col=L[np.clip((ly*n).astype(int),0,L.shape[0]-1),np.clip((lx*n).astype(int),0,L.shape[1]-1)]
     shade=.62+.42*np.clip(np.cos(th*.98+.25),0,1)**.8*(abs(u)<1)
