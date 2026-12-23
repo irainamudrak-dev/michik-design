@@ -1,11 +1,12 @@
-"""Чай «10 оттенков вкуса»: лицо (прозрачная плёнка + белая подложка) и оборот, 75x75 мм, вылет 2 мм.
+"""Чай «10 оттенков вкуса»: лицо (прозрачная плёнка + белая подложка) и оборот, 60x60 мм, вылет 2 мм.
 pip install uharfbuzz reportlab pypdf pillow
 python3 make_labels.py [фото_пакета.jpg]"""
 import sys, subprocess, pathlib, uharfbuzz as hb
 from reportlab.pdfgen import canvas
 from reportlab.lib.colors import CMYKColor, CMYKColorSep
 from pypdf import PdfReader, PdfWriter
-HERE=pathlib.Path(__file__).parent.resolve(); S,BL,mm=75,2,72/25.4
+HERE=pathlib.Path(__file__).parent.resolve(); SIZE=60                         # готовый размер наклейки, мм
+K=SIZE/75; S,BL,mm=75,2/K,72/25.4*K   # макет построен в сетке 75, вылет всегда 2 мм
 # цвет: (экран, CMYK)
 CREAM=("#F6F0E3",(.02,.04,.11,0)); INK=("#2F2A24",(.45,.50,.60,.75))
 TEN=[("#E6D9B0",(.08,.11,.35,0)),("#D8B49E",(.13,.31,.36,0)),("#BC8579",(.23,.52,.48,.04)),("#8B4848",(.28,.78,.62,.25)),("#A35F3A",(.24,.68,.85,.14)),
@@ -84,7 +85,7 @@ for p in TXT:
 back.append((INK,t)); print("текст оборота до y=",round(y-lead-1.7,1),"мм; свободно до",S-M)
 # ================= ВЫВОД =================
 def d(p): return "".join(o+" ".join(f"{a:.3f},{b:.3f}" for a,b in q) for o,q in p)
-def svg(layers,b=0): return f'<svg xmlns="http://www.w3.org/2000/svg" width="{S+2*b}mm" height="{S+2*b}mm" viewBox="{-b} {-b} {S+2*b} {S+2*b}">'+"".join(f'<path fill="{c[0]}" d="{"".join(d(p) for p in P)}"/>' for c,P in layers)+"</svg>"
+def svg(layers,b=0): return f'<svg xmlns="http://www.w3.org/2000/svg" width="{(S+2*b)*K:g}mm" height="{(S+2*b)*K:g}mm" viewBox="{-b} {-b} {S+2*b} {S+2*b}">'+"".join(f'<path fill="{c[0]}" d="{"".join(d(p) for p in P)}"/>' for c,P in layers)+"</svg>"
 def pdf(name,title,layers,under=None):
     out=HERE/name; W=(S+2*BL)*mm; c=canvas.Canvas(str(out),pagesize=(W,W)); c._preamble="1 0 0 1 0 0 cm"; c.setTitle(title)
     c.setTrimBox((BL*mm,BL*mm,W-BL*mm,W-BL*mm)); c.setBleedBox((0,0,W,W))
@@ -97,24 +98,24 @@ def pdf(name,title,layers,under=None):
         c.setFillColor(CMYKColorSep(0,0,0,0,spotName="White",density=1)); draw(under); c.setFillOverprint(True)   # краски поверх белил, без выворотки
     for col,P in layers: c.setFillColor(CMYKColor(*col[1])); draw(P)
     c.save(); w=PdfWriter(clone_from=PdfReader(out)); w.pages[0]["/Resources"].pop("/Font",None); w.compress_identical_objects(remove_unreferenced=True); w.write(out)
-pdf("1-lico-pechat.pdf","10 оттенков вкуса, лицо, 75x75 мм, белила = White",front,white)
+pdf("1-lico-pechat.pdf","10 оттенков вкуса, лицо, 60x60 мм, белила = White",front,white)
 pdf("1-lico-belila.pdf","10 оттенков вкуса, лицо: форма белил, 100K",[(("#000",(0,0,0,1)),white)])
-pdf("2-oborot-pechat.pdf","10 оттенков вкуса, оборот, 75x75 мм",back)
+pdf("2-oborot-pechat.pdf","10 оттенков вкуса, оборот, 60x60 мм",back)
 (HERE/"1-lico.svg").write_text(svg(front,BL)); (HERE/"2-oborot.svg").write_text(svg(back,BL))
-for n,L in CLEAR.items(): pdf(n+"-pechat.pdf","10 оттенков вкуса, лицо прозрачное, 75x75 мм",L); (HERE/(n+".svg")).write_text(svg(L,BL))
+for n,L in CLEAR.items(): pdf(n+"-pechat.pdf","10 оттенков вкуса, лицо прозрачное, 60x60 мм",L); (HERE/(n+".svg")).write_text(svg(L,BL))
 def shot(html,out,w,h,k,transp=False):
     (HERE/"_t.html").write_text(html)
     js=f"""const{{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage({{viewport:{{width:{w},height:{h}}},deviceScaleFactor:{k}}});await p.goto('file://{HERE}/_t.html');await p.screenshot({{path:'{HERE}/{out}',omitBackground:{str(transp).lower()}}});await b.close()}})()"""
     subprocess.run(["node","-e",js],check=True); (HERE/"_t.html").unlink()
 full="<style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style>"
-shot(full+svg(front),"1-lico.png",750,750,2.3622,True); shot(full+svg(back),"2-oborot.png",750,750,2.3622)
-for n,L in CLEAR.items(): shot(full+svg(L),n+".png",750,750,2.3622,True)
+shot(full+svg(front),"1-lico.png",750,750,2.3622*K,True); shot(full+svg(back),"2-oborot.png",750,750,2.3622*K)
+for n,L in CLEAR.items(): shot(full+svg(L),n+".png",750,750,2.3622*K,True)
 from PIL import Image, ImageOps
 for n in["1-lico.png","2-oborot.png"]+[n+".png" for n in CLEAR]: im=Image.open(HERE/n); im.save(HERE/n,dpi=(600,600)); print(n,im.size,im.mode)
 if len(sys.argv)>1:
     ph=ImageOps.exif_transpose(Image.open(sys.argv[1])).convert("RGB").resize((2000,1500),Image.LANCZOS).rotate(-90,expand=True); ph.save(HERE/"_p.jpg",quality=95)
     bag=lambda s,x:f'<div class="b" style="left:{x}px"><img src="_p.jpg"><div class="l">{s}<i></i></div></div>'
-    css="body{margin:0;background:#ddd}.b{position:absolute;top:0;width:1000px;height:1260px;overflow:hidden}.b img{position:absolute;left:-112px;top:-400px}.l{position:absolute;left:223px;top:350px;width:555px;height:555px;transform:rotate(-.6deg);filter:drop-shadow(0 1px 2px #0004)}.l svg{width:100%;height:100%;display:block}.l i{position:absolute;inset:0;background:linear-gradient(115deg,#fff2,#fff0 30%,#0001 55%,#fff2 75%,#0001)}"
+    css=f"body{{margin:0;background:#ddd}}.b{{position:absolute;top:0;width:1000px;height:1260px;overflow:hidden}}.b img{{position:absolute;left:-112px;top:-400px}}.l{{position:absolute;left:{500-277*K:.0f}px;top:{627-277*K:.0f}px;width:{555*K:.0f}px;height:{555*K:.0f}px;transform:rotate(-.6deg);filter:drop-shadow(0 1px 2px #0004)}}.l svg{{width:100%;height:100%;display:block}}.l i{{position:absolute;inset:0;background:linear-gradient(115deg,#fff2,#fff0 30%,#0001 55%,#fff2 75%,#0001)}}"
     shot(f"<style>{css}</style>"+bag(svg(front),0)+bag(svg(back),1010),"primerka.png",2010,1260,1.5);
     css2=css.replace("filter:drop-shadow(0 1px 2px #0004)","mix-blend-mode:multiply")
     shot(f"<style>{css2}</style>"+"".join(bag(svg(L),x).replace("<i></i>","") for L,x in zip(CLEAR.values(),(0,1010))),"primerka-prozrachnoe.png",2010,1260,1.5); (HERE/"_p.jpg").unlink()
