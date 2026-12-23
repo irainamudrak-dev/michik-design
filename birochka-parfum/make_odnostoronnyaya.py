@@ -10,7 +10,9 @@ HERE=pathlib.Path(__file__).parent
 SCENTS=[("lavanda","ЛАВАНДА"),("pihta","ПИХТА"),("pustaya",None)]   # None: линия, аромат вписывают от руки
 SUB=["Парфюм","для текстиля"]; VOL="30 мл"
 USE=["Встряхните","15 секунд.",None,"Распылите на","бельё, одежду,","мебель, обувь,","шторы."]
-W,H,X,R=28,48,2.2,1.5; HOLE=(W/2,4.6,1.5)      # размер, поле, скругление, отверстие d3
+BEZ="--bez-nazvaniya" in sys.argv; sys.argv=[a for a in sys.argv if a!="--bez-nazvaniya"]   # только текст, без аромата
+if BEZ: SCENTS=[("bez-nazvaniya",None)]
+W,H,X,R=20 if BEZ else 28,48,2.2,1.5; HOLE=(W/2,4.6,1.5)      # размер, поле, скругление, отверстие d3
 INK=("#33253F",(.75,.80,.35,.45)); PAPER="#F8F2E7"
 def font(f,w=None):
     F=hb.Font(hb.Face(hb.Blob.from_file_path(str(HERE/f))))
@@ -36,13 +38,13 @@ def text(F,t,x,y,s,tr=0):
         x+=p.x_advance*k+tr
 
 def rect(x,y,w,h): paths.append([("M",[(x,y)]),("L",[(x+w,y)]),("L",[(x+w,y+h)]),("L",[(x,y+h)]),("Z",[])])
-YB=45.4; X2=10.2                                # низ названия и последней строки; левый край текста
+YB=45.4; X2=X if BEZ else 10.2                                # низ названия и последней строки; левый край текста
 def front(name):
     paths.clear()
     if name:
         s=6.2; text(TITLE,name,0,0,s,.45); paths[:]=[[(o,[(X+4.36+b,YB+.2-a) for a,b in q]) for o,q in p] for p in paths]
         top=min(b for p in paths for o,q in p for a,b in q); assert top>=3,(name,top)
-    else: rect(X+4.3,10,.12,YB-10)
+    elif not BEZ: rect(X+4.3,10,.12,YB-10)
     y=12.6
     for l in SUB: text(BOLD,l,X2,y,2.15); y+=2.95
     y+=2.2
@@ -66,14 +68,14 @@ def draw(c,ps,x0,y0,Hp):       # x0,y0: левый верхний угол би�
         for op,q in p:
             v=[t for a,b in q for t in((a+x0)*mm,(Hp-y0-b)*mm)]; {"M":o.moveTo,"L":o.lineTo,"C":o.curveTo,"Z":o.close}[op](*v)
         c.drawPath(o,stroke=0,fill=1,fillMode=1)
-NX,NY=7,5; MX,MY=(210-NX*W)/2,(297-NY*H)/2
+NX,NY=9 if BEZ else 7,5; MX,MY=(210-NX*W)/2,(297-NY*H)/2
 for k,ps in pages:
-    c=canvas.Canvas(str(HERE/f"odna-storona-{k}-pechat.pdf"),pagesize=((W+2*B)*mm,(H+2*B)*mm)); c.setTitle(f"Бирочка 28x48 мм, односторонняя, {k}")
+    c=canvas.Canvas(str(HERE/f"odna-storona-{k}-pechat.pdf"),pagesize=((W+2*B)*mm,(H+2*B)*mm)); c.setTitle(f"Бирочка {W}x{H} мм, односторонняя, {k}")
     c.setTrimBox((B*mm,B*mm,(W+B)*mm,(H+B)*mm)); draw(c,ps,B,B,H+2*B)
     c.setStrokeColor(CMYKColorSep(0,1,0,0,spotName="CutContour")); c.setLineWidth(.25); c.setStrokeOverprint(True)
     c.roundRect(B*mm,B*mm,W*mm,H*mm,R*mm); c.circle((HOLE[0]+B)*mm,(H+B-HOLE[1])*mm,HOLE[2]*mm); c.save()
     # лист А4 для своего принтера: 35 шт., резать по серым линиям, прокалывать по крестику
-    c=canvas.Canvas(str(HERE/f"odna-storona-{k}-a4.pdf"),pagesize=(210*mm,297*mm)); c.setTitle(f"Бирочки 28x48 мм, {k}, 35 шт. на А4")
+    c=canvas.Canvas(str(HERE/f"odna-storona-{k}-a4.pdf"),pagesize=(210*mm,297*mm)); c.setTitle(f"Бирочки {W}x{H} мм, {k}, {NX*NY} шт. на А4")
     c.setStrokeColorCMYK(0,0,0,.3); c.setLineWidth(.3); L=lambda a,b,d,e:c.line(a*mm,(297-b)*mm,d*mm,(297-e)*mm)
     for i in range(NX+1): L(MX+i*W,MY,MX+i*W,MY+NY*H)
     for j in range(NY+1): L(MX,MY+j*H,MX+NX*W,MY+j*H)
@@ -106,6 +108,7 @@ if len(sys.argv)>1:
         ly=Image.new("RGBA",big.size); ly.paste(L,pos); big.alpha_composite(ly)
         twine([(x0,y0),((x0+x1)/2,(y0+y1)/2+9),(x1,y1)]); m=(e[0]+hole[0])/2
         twine([e,(m,e[1]+8),(hole[0]-side*6,hole[1]-34),hole]); twine([e,(m-side*8,e[1]+30),(hole[0]-side*22,hole[1]-14),hole]); twine([(e[0]-2,e[1]-5),(e[0]+2,e[1]+5)],8)
-    hang("odna-storona-lavanda.png",(1467,1462),9,((1192,1370),(1322,1383)),1)
-    hang("odna-storona-pihta.png",(452,1462),-8,((590,1379),(722,1379)),-1)
-    big.convert("RGB").save(HERE/"odna-storona-primerka.jpg",quality=94,subsampling=0)
+    A,Z=("bez-nazvaniya",)*2 if BEZ else ("lavanda","pihta")
+    hang(f"odna-storona-{A}.png",(1437 if BEZ else 1467,1462),9,((1192,1370),(1322,1383)),1)
+    hang(f"odna-storona-{Z}.png",(487 if BEZ else 452,1462),-8,((590,1379),(722,1379)),-1)
+    big.convert("RGB").save(HERE/("odna-storona-bez-nazvaniya-primerka.jpg" if BEZ else "odna-storona-primerka.jpg"),quality=94,subsampling=0)
