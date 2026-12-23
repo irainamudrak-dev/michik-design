@@ -15,6 +15,7 @@ def font(f,w=None):
     if w: F.set_variations({"wght":w})
     return F
 LIGHT,SERIF,SANS=font("Spectral-Light.ttf"),font("Spectral-Regular.ttf"),font("Onest.ttf",400)
+SANS5=font("Onest.ttf",500)
 def shape(F,t):
     b=hb.Buffer(); b.add_str(t); b.guess_segment_properties(); hb.shape(F,b); return list(zip(b.glyph_infos,b.glyph_positions))
 def width(F,t,s,tr=0): return sum(p.x_advance for _,p in shape(F,t))*s/F.face.upem+tr*(len(t)-1)
@@ -53,6 +54,18 @@ z=8.5; tr=fit(LIGHT,"10 ОТТЕНКОВ",S-2*M+.9,z)
 text(LIGHT,"10 ОТТЕНКОВ",M-.75,47.2,z,tr,to=t); text(LIGHT,"ВКУСА",M-.25,56.8,z,tr,to=t)
 text(SANS,"АВТОРСКИЕ КУПАЖИ",M,68.6,2.35,.36,to=t); text(SANS,"10 видов чая",S-M,68.6,2.75,.03,"r",to=t)
 front.append((INK,t))
+# ================= ЛИЦО ПОЛНОСТЬЮ ПРОЗРАЧНОЕ (без плашки и белил) =================
+def clear(leaves):
+    L=[]; dy=0 if leaves else -10
+    if leaves:
+        for i,c in enumerate(TEN):       # прожилка — сквозной просвет: обратный обход контура
+            x=M+2.8+i*step; a,b,y0=x-.1,x+.1,P-1.6-HT[i]*.72; y1=y0+HT[i]*.6
+            L.append((c,[leaf(x,P-1.6,HT[i],6.2)+[("M",[(a,y0)]),("L",[(a,y1)]),("L",[(b,y1)]),("L",[(b,y0)]),("Z",[])]]))
+    t=[]; z=8.5; tr=fit(SERIF,"10 ОТТЕНКОВ",S-2*M+.9,z)
+    text(SERIF,"10 ОТТЕНКОВ",M-.75,46+dy,z,tr,to=t); text(SERIF,"ВКУСА",M-.25,55.6+dy,z,tr,to=t)
+    text(SANS5,"АВТОРСКИЕ КУПАЖИ",M,68.6+dy,2.45,.36,to=t); text(SANS5,"10 видов чая",S-M,68.6+dy,2.85,.03,"r",to=t)
+    L.append((INK,t)); return L
+CLEAR={"1-lico-prozrachnoe":clear(True),"1-lico-prozrachnoe-bez-listev":clear(False)}
 # ================= ОБОРОТ =================
 TXT=["Десять разных характеров, собранных в одной чайной композиции. Ягодная сладость малины и вишни, нежные цветочные оттенки жасмина и розы, свежесть марокканской мяты, фруктовые акценты и лёгкая пряность имбиря. Зелёные чаи и травяные ноты дополняют это необычное сочетание.",
      "Каждая чашка раскрывается по-своему, создавая многогранный вкус, который хочется исследовать снова и снова."]
@@ -88,16 +101,20 @@ pdf("1-lico-pechat.pdf","10 оттенков вкуса, лицо, 75x75 мм, �
 pdf("1-lico-belila.pdf","10 оттенков вкуса, лицо: форма белил, 100K",[(("#000",(0,0,0,1)),white)])
 pdf("2-oborot-pechat.pdf","10 оттенков вкуса, оборот, 75x75 мм",back)
 (HERE/"1-lico.svg").write_text(svg(front,BL)); (HERE/"2-oborot.svg").write_text(svg(back,BL))
+for n,L in CLEAR.items(): pdf(n+"-pechat.pdf","10 оттенков вкуса, лицо прозрачное, 75x75 мм",L); (HERE/(n+".svg")).write_text(svg(L,BL))
 def shot(html,out,w,h,k,transp=False):
     (HERE/"_t.html").write_text(html)
     js=f"""const{{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage({{viewport:{{width:{w},height:{h}}},deviceScaleFactor:{k}}});await p.goto('file://{HERE}/_t.html');await p.screenshot({{path:'{HERE}/{out}',omitBackground:{str(transp).lower()}}});await b.close()}})()"""
     subprocess.run(["node","-e",js],check=True); (HERE/"_t.html").unlink()
 full="<style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style>"
 shot(full+svg(front),"1-lico.png",750,750,2.3622,True); shot(full+svg(back),"2-oborot.png",750,750,2.3622)
+for n,L in CLEAR.items(): shot(full+svg(L),n+".png",750,750,2.3622,True)
 from PIL import Image, ImageOps
-for n in("1-lico.png","2-oborot.png"): im=Image.open(HERE/n); im.save(HERE/n,dpi=(600,600)); print(n,im.size,im.mode)
+for n in["1-lico.png","2-oborot.png"]+[n+".png" for n in CLEAR]: im=Image.open(HERE/n); im.save(HERE/n,dpi=(600,600)); print(n,im.size,im.mode)
 if len(sys.argv)>1:
     ph=ImageOps.exif_transpose(Image.open(sys.argv[1])).convert("RGB").resize((2000,1500),Image.LANCZOS).rotate(-90,expand=True); ph.save(HERE/"_p.jpg",quality=95)
     bag=lambda s,x:f'<div class="b" style="left:{x}px"><img src="_p.jpg"><div class="l">{s}<i></i></div></div>'
     css="body{margin:0;background:#ddd}.b{position:absolute;top:0;width:1000px;height:1260px;overflow:hidden}.b img{position:absolute;left:-112px;top:-400px}.l{position:absolute;left:223px;top:350px;width:555px;height:555px;transform:rotate(-.6deg);filter:drop-shadow(0 1px 2px #0004)}.l svg{width:100%;height:100%;display:block}.l i{position:absolute;inset:0;background:linear-gradient(115deg,#fff2,#fff0 30%,#0001 55%,#fff2 75%,#0001)}"
-    shot(f"<style>{css}</style>"+bag(svg(front),0)+bag(svg(back),1010),"primerka.png",2010,1260,1.5); (HERE/"_p.jpg").unlink()
+    shot(f"<style>{css}</style>"+bag(svg(front),0)+bag(svg(back),1010),"primerka.png",2010,1260,1.5);
+    css2=css.replace("filter:drop-shadow(0 1px 2px #0004)","mix-blend-mode:multiply")
+    shot(f"<style>{css2}</style>"+"".join(bag(svg(L),x).replace("<i></i>","") for L,x in zip(CLEAR.values(),(0,1010))),"primerka-prozrachnoe.png",2010,1260,1.5); (HERE/"_p.jpg").unlink()
