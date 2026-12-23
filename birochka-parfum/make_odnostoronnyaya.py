@@ -11,6 +11,8 @@ SCENTS=[("lavanda","ЛАВАНДА"),("pihta","ПИХТА"),("pustaya",None)]   
 SUB=["Парфюм","для текстиля"]; VOL="30 мл"
 USE=["Встряхните","15 секунд.",None,"Распылите на","бельё, одежду,","мебель, обувь,","шторы."]
 BEZ="--bez-nazvaniya" in sys.argv; sys.argv=[a for a in sys.argv if a!="--bez-nazvaniya"]   # только текст, без аромата
+MESTO="--mesto" in sys.argv; sys.argv=[a for a in sys.argv if a!="--mesto"]   # строка, чтобы вписать аромат от руки
+if MESTO: SCENTS=[("mesto-dlya-aromata",None)]
 if BEZ: SCENTS=[("bez-nazvaniya",None)]
 W,H,X,R=20 if BEZ else 28,48,2.2,1.5; HOLE=(W/2,4.6,1.5)      # размер, поле, скругление, отверстие d3
 INK=("#33253F",(.75,.80,.35,.45)); PAPER="#F8F2E7"
@@ -41,6 +43,12 @@ def rect(x,y,w,h): paths.append([("M",[(x,y)]),("L",[(x+w,y)]),("L",[(x+w,y+h)])
 YB=45.4; X2=X if BEZ else 10.2                                # низ названия и последней строки; левый край текста
 def front(name):
     paths.clear()
+    if MESTO:
+        text(BOLD,"Парфюм для текстиля",X,12.2,2.15); rect(X,22.4,W-2*X,.15); text(REG,"аромат",X,25.2,1.9); y=31.4
+        for l in["Встряхните 15 секунд.",None,"Распылите на бельё,","одежду, мебель,","обувь, шторы."]:
+            if l is None: y+=1; continue
+            assert width(REG,l,2.1)<=W-2*X+.1,(l,width(REG,l,2.1)); text(REG,l,X,y,2.1); y+=2.95
+        text(BOLD,VOL,W-X-width(BOLD,VOL,2.15),YB,2.15); return list(paths)
     if name:
         s=6.2; text(TITLE,name,0,0,s,.45); paths[:]=[[(o,[(X+4.36+b,YB+.2-a) for a,b in q]) for o,q in p] for p in paths]
         top=min(b for p in paths for o,q in p for a,b in q); assert top>=3,(name,top)
@@ -108,7 +116,7 @@ if len(sys.argv)>1:
         ly=Image.new("RGBA",big.size); ly.paste(L,pos); big.alpha_composite(ly)
         twine([(x0,y0),((x0+x1)/2,(y0+y1)/2+9),(x1,y1)]); m=(e[0]+hole[0])/2
         twine([e,(m,e[1]+8),(hole[0]-side*6,hole[1]-34),hole]); twine([e,(m-side*8,e[1]+30),(hole[0]-side*22,hole[1]-14),hole]); twine([(e[0]-2,e[1]-5),(e[0]+2,e[1]+5)],8)
-    A,Z=("bez-nazvaniya",)*2 if BEZ else ("lavanda","pihta")
+    A,Z=(SCENTS[0][0],)*2 if BEZ or MESTO else ("lavanda","pihta")
     hang(f"odna-storona-{A}.png",(1437 if BEZ else 1467,1462),9,((1192,1370),(1322,1383)),1)
     hang(f"odna-storona-{Z}.png",(487 if BEZ else 452,1462),-8,((590,1379),(722,1379)),-1)
-    big.convert("RGB").save(HERE/("odna-storona-bez-nazvaniya-primerka.jpg" if BEZ else "odna-storona-primerka.jpg"),quality=94,subsampling=0)
+    big.convert("RGB").save(HERE/(f"odna-storona-{SCENTS[0][0]}-primerka.jpg" if BEZ or MESTO else "odna-storona-primerka.jpg"),quality=94,subsampling=0)
