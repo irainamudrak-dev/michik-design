@@ -145,7 +145,7 @@ def crop(a,w,h):
     im=im.crop(tuple(round(v) for v in(cx,cy,cx+cw,cy+ch))); a["dpi"]=round(im.width/(w/25.4)); return im
 def wrap_label(a):
     """Одна этикетка вокруг флакона: слева лицо (70 мм), справа оборот. Стык по краю фото."""
-    pg=Page(); u=U; bg,tx=tuple(a["fon"]),tuple(a["tekst"]); dark=bg[3]>50; f0=(0,0,0,78) if dark else (0,0,0,9)
+    pg=Page(); u=U; bg,tx=tuple(a["fon"]),tuple(a["tekst"])
     pg.fill([rect(-BL,-BL,W+2*BL,H+2*BL)],bg,"фон")
     ph=32.4*u; pw=33*u; pg.photo(crop(a,pw+BL,ph+BL),-BL,-BL,pw+BL,ph+BL)
     N=max(6,round(W/(6.42*u))); band(pg,a["motiv"],ph+(H-ph-.7*W/N)/2-.3*u,tx,N)
@@ -159,11 +159,15 @@ def wrap_label(a):
     pg.text(BOLD,"Распылите аромат. Загадайте желание. Впустите новое.",x,5*u,1.95*u,tx)
     L=balance(TITLE,a["pozhelanie"],2.75*u,w); assert len(L)<=2,L
     for i,t in enumerate(L): pg.text(TITLE,t,x,(8.9+i*3.4)*u,2.75*u,tx)
-    bw,bh=22*u,11.5*u; fw=w-bw-2*u; y=14.4*u; st=4.55*u
-    for i,t in enumerate(("Применение:","Состав:","Осторожно:","Изготовитель:")):
-        pg.fill([rect(x,y+i*st,fw,st-.5*u)],f0,"поле для заполнения"); k=pg.text(BOLD,t,x+.8*u,y+i*st+1.9*u,1.9*u,tx); pg.text(SANS,"[заполнить]",x+k+1.6*u,y+i*st+1.9*u,1.9*u,tx)
-    pg.fill([rect(R-bw,y,bw,bh)],(0,0,0,0) if dark else (0,0,0,9),"штрихкод"); pg.text(SANS,"[штрихкод]",R-bw/2,y+bh/2+.6*u,1.9*u,(0,0,0,100),0,"c")
-    for i,t in enumerate(("Изготовлен: ________","Годен до: ________")): pg.text(SANS,t,R-bw,y+bh+(2.6+i*2.8)*u,1.9*u,tx)
+    z=2.2*u; rows=[]
+    for k,t in C["oborot"]:
+        kw=width(BOLD,k,z)+.9*u; words=t.split(" "); first=[]
+        while words and width(SANS," ".join(first+words[:1]),z)<=w-kw: first.append(words.pop(0))
+        rows.append((k,kw," ".join(first))); rows+=[("",0,l) for l in(wrap(SANS," ".join(words),z,w) if words else [])]
+    y=30.6*u-(len(rows)-1)*3.3*u; assert y>15*u,"не помещается текст оборота"
+    for i,(k,kw,t) in enumerate(rows):
+        if k: pg.text(BOLD,k,x,y+i*3.3*u,z,tx)
+        pg.text(SANS,t,x+kw,y+i*3.3*u,z,tx)
     return pg
 # ---------- оборот ----------
 def back():
