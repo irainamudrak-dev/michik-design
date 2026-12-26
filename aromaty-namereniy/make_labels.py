@@ -145,22 +145,23 @@ def crop(a,w,h):
     im=im.crop(tuple(round(v) for v in(cx,cy,cx+cw,cy+ch))); a["dpi"]=round(im.width/(w/25.4)); return im
 def wrap_label(a):
     """Одна этикетка вокруг флакона: слева лицо (70 мм), справа оборот. Стык по краю фото."""
-    pg=Page(); u=U; bg,tx=tuple(a["fon"]),tuple(a["tekst"])
+    pg=Page(); u=U; fs=lambda v:max(v*u,1.95)  # не мельче 5,5 pt
+    bg,tx=tuple(a["fon"]),tuple(a["tekst"])
     pg.fill([rect(-BL,-BL,W+2*BL,H+2*BL)],bg,"фон")
     ph=32.4*u; pw=33*u; pg.photo(crop(a,pw+BL,ph+BL),-BL,-BL,pw+BL,ph+BL)
     N=max(6,round(W/(6.42*u))); band(pg,a["motiv"],ph+(H-ph-.7*W/N)/2-.3*u,tx,N)
-    x=36.5*u; R=70*u; w=R-x
-    logo(pg,x,3.2*u,5.4*u,tx,False); pg.text(BOLD,C["obyom"],R,7*u,2.1*u,tx,0,"r")
-    pg.text(BOLD,C["produkt"],x,12.6*u,2.1*u,tx,.2*u)
+    x=36.5*u; R=70*u if u>=1 else 36.5*u+38.5; w=R-x
+    logo(pg,x,3.2*u,5.4*u,tx,False); pg.text(BOLD,C["obyom"],R,7*u,fs(2.1),tx,0,"r")
+    pg.text(BOLD,C["produkt"],x,12.6*u,fs(2.1),tx,.2*u)
     s=min(9.4*u,min(w/width(TITLE,b["nazvanie"],1) for b in C["aromaty"])); pg.text(TITLE,a["nazvanie"],x-.2*u,20.6*u,s,tx)
-    pg.text(BOLD,a["podzagolovok"],x,24.6*u,2.1*u,tx,.2*u)
-    for i,t in enumerate(balance(SANS,a["opisanie"],1.95*u,w)): pg.text(SANS,t,x,(28.1+i*2.6)*u,1.95*u,tx)
-    x=76*u; R=W-5*u; w=R-x
-    pg.text(BOLD,"Распылите аромат. Загадайте желание. Впустите новое.",x,5*u,1.95*u,tx)
-    z=2.75*u
+    pg.text(BOLD,a["podzagolovok"],x,24.6*u,fs(2.1),tx,.2*u)
+    for i,t in enumerate(balance(SANS,a["opisanie"],fs(1.95),w)): pg.text(SANS,t,x,(28.1+i*2.6)*u,fs(1.95),tx)
+    x=76*u if u>=1 else R+5; R=W-5*u; w=R-x
+    pg.text(BOLD,"Распылите аромат. Загадайте желание. Впустите новое.",x,5*u,fs(1.95),tx)
+    z=max(2.75*u,2.5)
     while len(L:=balance(TITLE,a["pozhelanie"],z,w))>2: z-=.05*u
     for i,t in enumerate(L): pg.text(TITLE,t,x,(8.9+i*3.4)*u,z,tx)
-    z=2.2*u; rows=[]
+    z=fs(2.2); rows=[]
     for k,t in C["oborot"]:
         kw=width(BOLD,k,z)+.9*u; words=t.split(" "); first=[]
         while words and width(SANS," ".join(first+words[:1]),z)<=w-kw: first.append(words.pop(0))

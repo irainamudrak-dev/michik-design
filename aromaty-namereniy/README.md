@@ -21,3 +21,5 @@
 Нахлёст на склейку не добавлен.
 
 Домашняя печать: `gotovo-chb/pechat-A4.pdf`, свои размеры: `python3 make_a4.py 139 143x38`.
+
+Побольше на листе: `gotovo-chb/pechat-A4-12-shtuk.pdf` (`python3 make_a4.py --albom`), этикетка высотой 31 мм.
