@@ -157,8 +157,9 @@ def wrap_label(a):
     for i,t in enumerate(balance(SANS,a["opisanie"],1.95*u,w)): pg.text(SANS,t,x,(28.1+i*2.6)*u,1.95*u,tx)
     x=76*u; R=W-5*u; w=R-x
     pg.text(BOLD,"Распылите аромат. Загадайте желание. Впустите новое.",x,5*u,1.95*u,tx)
-    L=balance(TITLE,a["pozhelanie"],2.75*u,w); assert len(L)<=2,L
-    for i,t in enumerate(L): pg.text(TITLE,t,x,(8.9+i*3.4)*u,2.75*u,tx)
+    z=2.75*u
+    while len(L:=balance(TITLE,a["pozhelanie"],z,w))>2: z-=.05*u
+    for i,t in enumerate(L): pg.text(TITLE,t,x,(8.9+i*3.4)*u,z,tx)
     z=2.2*u; rows=[]
     for k,t in C["oborot"]:
         kw=width(BOLD,k,z)+.9*u; words=t.split(" "); first=[]
