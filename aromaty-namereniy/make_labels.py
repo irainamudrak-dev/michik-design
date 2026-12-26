@@ -1,6 +1,7 @@
 """MICHIK, коллекция «Ароматы намерений»: этикетки из config.json.
 pip install uharfbuzz fonttools reportlab pypdf pillow numpy;  нужен node + playwright (для PNG)
 python3 make_labels.py            всё в папку gotovo/
+python3 make_labels.py config-chb.json   чёрно-белая этикетка вкруговую, папка gotovo-chb/
 python3 make_labels.py 50 80 out  другой размер в другую папку (проверка)"""
 import json, sys, math, base64, io, subprocess, pathlib
 import uharfbuzz as hb
@@ -9,11 +10,12 @@ from reportlab.pdfgen import canvas
 from reportlab.lib.colors import CMYKColor, CMYKColorSep
 from reportlab.lib.utils import ImageReader
 from pypdf import PdfReader, PdfWriter
-HERE=pathlib.Path(__file__).parent.resolve(); C=json.loads((HERE/"config.json").read_text())
-W,H,BL=C["shirina_mm"],C["vysota_mm"],C["vylet_mm"]; OUT=HERE/"gotovo"
-if len(sys.argv)>3: W,H,OUT=float(sys.argv[1]),float(sys.argv[2]),pathlib.Path(sys.argv[3]).resolve()
-for d in("tipografiya-cmyk","tipografiya-folga","png-600dpi","ishodniki-svg-tekst","ishodniki-svg-krivye"): (OUT/d).mkdir(parents=True,exist_ok=True)
-U=W/60; MM=72/25.4; M=6; TAG="" if C["razmer_utverzhden"] else "_PREDV-RAZMER"
+HERE=pathlib.Path(__file__).parent.resolve(); ARG=sys.argv[1:]; CFG=ARG.pop(0) if ARG and ARG[0].endswith(".json") else "config.json"
+C=json.loads((HERE/CFG).read_text()); WRAP=C.get("maket")=="vkrug"
+W,H,BL=C["shirina_mm"],C["vysota_mm"],C["vylet_mm"]; OUT=HERE/C.get("papka","gotovo")
+if len(ARG)>2: W,H,OUT=float(ARG[0]),float(ARG[1]),pathlib.Path(ARG[2]).resolve()
+for d in("tipografiya-cmyk",*(()if WRAP else("tipografiya-folga",)),"png-600dpi","ishodniki-svg-tekst","ishodniki-svg-krivye"): (OUT/d).mkdir(parents=True,exist_ok=True)
+U=H/40 if WRAP else W/60; MM=72/25.4; M=6; TAG="" if C["razmer_utverzhden"] else "_PREDV-RAZMER"
 FOIL={"gold":((16,36,70,8),"GOLD_FOIL"),"gold_dark":((28,55,92,22),"GOLD_FOIL"),"silver":((38,26,30,18),"SILVER_FOIL")}
 # ---------- цвет: приблизительный просмотр CMYK на экране ----------
 def rgb(c):
@@ -87,12 +89,12 @@ def motif(n):
         S+=[poly((-3.2,.8),(.35,6.5)),poly((3.2,.8),(-.35,6.5)),poly((-3.7,.8),(3.7,.8)),poly((-1.95,2.8),(-.75,2.8)),poly((1.95,2.8),(.75,2.8)),poly((-1.33,3.8),(1.33,3.8))]
         S+=[curve((-.75,.8),[(-.75,2.2),(-.6,3.0),(0,3.0)],[(.6,3.0),(.75,2.2),(.75,.8)])]
     return S,F
-def band(pg,n,y,foil):
+def band(pg,n,y,foil,N=6):
     """Лента: 6 модулей, стык по середине ромба. Любые два флакона рядом продолжают узор."""
-    mw=W/6; k=mw/10; S,F=motif(n); dia=poly((0,2.3),(.75,3.5),(0,4.7),(-.75,3.5),close=True); st,fl=[],[]
-    for i in range(-1,7): st+=place(S,(i+.5)*mw,y+7*k,k); fl+=place(F,(i+.5)*mw,y+7*k,k)
-    for i in range(-1,8): fl+=place([dia],i*mw,y+7*k,k)
-    pg.stroke(st,foil,.26*U,"узор"); pg.fill(fl,foil,"узор")
+    mw=W/N; k=mw/10; S,F=motif(n); dia=poly((0,2.3),(.75,3.5),(0,4.7),(-.75,3.5),close=True); st,fl=[],[]
+    for i in range(-1,N+1): st+=place(S,(i+.5)*mw,y+7*k,k); fl+=place(F,(i+.5)*mw,y+7*k,k)
+    for i in range(-1,N+2): fl+=place([dia],i*mw,y+7*k,k)
+    pg.stroke(st,foil,(.2 if WRAP else .26)*U,"узор"); pg.fill(fl,foil,"узор")
     return 7*k
 # ---------- логотип (перерисован по фото, заменить на фирменный вектор) ----------
 def logo(pg,x,y,s,c,tag=True):
@@ -136,6 +138,32 @@ def front(a):
     b+=3.7*u; pg.text(BOLD,a["opisanie"],M*u,b,2.45*u,tx)
     z=2.45*u; L=balance(SANS,a["pozhelanie"],z,W-2*M*u); assert len(L)<=3,L
     for i,t in enumerate(L): pg.text(SANS,t,M*u,b+(3.9+i*3.1)*u,z,tx)
+    return pg
+def crop(a,w,h):
+    im=Image.open(HERE/"foto"/a["foto"]).convert("L"); x0,y0,x1,y1=a["kadr"]; asp=w/h
+    cw=min(x1-x0,(y1-y0)*asp); ch=cw/asp; fx,fy=a["fokus"]; cx=min(max(fx-cw/2,x0),x1-cw); cy=min(max(fy-ch/2,y0),y1-ch)
+    im=im.crop(tuple(round(v) for v in(cx,cy,cx+cw,cy+ch))); a["dpi"]=round(im.width/(w/25.4)); return im
+def wrap_label(a):
+    """Одна этикетка вокруг флакона: слева лицо (70 мм), справа оборот. Стык по краю фото."""
+    pg=Page(); u=U; bg,tx=tuple(a["fon"]),tuple(a["tekst"]); dark=bg[3]>50; f0=(0,0,0,78) if dark else (0,0,0,9)
+    pg.fill([rect(-BL,-BL,W+2*BL,H+2*BL)],bg,"фон")
+    ph=32.4*u; pw=33*u; pg.photo(crop(a,pw+BL,ph+BL),-BL,-BL,pw+BL,ph+BL)
+    N=max(6,round(W/(6.42*u))); band(pg,a["motiv"],ph+(H-ph-.7*W/N)/2-.3*u,tx,N)
+    x=36.5*u; R=70*u; w=R-x
+    logo(pg,x,3.2*u,5.4*u,tx,False); pg.text(BOLD,C["obyom"],R,7*u,2.1*u,tx,0,"r")
+    pg.text(BOLD,C["produkt"],x,12.6*u,2.1*u,tx,.2*u)
+    s=min(9.4*u,min(w/width(TITLE,b["nazvanie"],1) for b in C["aromaty"])); pg.text(TITLE,a["nazvanie"],x-.2*u,20.6*u,s,tx)
+    pg.text(BOLD,a["podzagolovok"],x,24.6*u,2.1*u,tx,.2*u)
+    for i,t in enumerate(balance(SANS,a["opisanie"],1.95*u,w)): pg.text(SANS,t,x,(28.1+i*2.6)*u,1.95*u,tx)
+    x=76*u; R=W-5*u; w=R-x
+    pg.text(BOLD,"Распылите аромат. Загадайте желание. Впустите новое.",x,5*u,1.95*u,tx)
+    L=balance(TITLE,a["pozhelanie"],2.75*u,w); assert len(L)<=2,L
+    for i,t in enumerate(L): pg.text(TITLE,t,x,(8.9+i*3.4)*u,2.75*u,tx)
+    bw,bh=22*u,11.5*u; fw=w-bw-2*u; y=14.4*u; st=4.55*u
+    for i,t in enumerate(("Применение:","Состав:","Осторожно:","Изготовитель:")):
+        pg.fill([rect(x,y+i*st,fw,st-.5*u)],f0,"поле для заполнения"); k=pg.text(BOLD,t,x+.8*u,y+i*st+1.9*u,1.9*u,tx); pg.text(SANS,"[заполнить]",x+k+1.6*u,y+i*st+1.9*u,1.9*u,tx)
+    pg.fill([rect(R-bw,y,bw,bh)],(0,0,0,0) if dark else (0,0,0,9),"штрихкод"); pg.text(SANS,"[штрихкод]",R-bw/2,y+bh/2+.6*u,1.9*u,(0,0,0,100),0,"c")
+    for i,t in enumerate(("Изготовлен: ________","Годен до: ________")): pg.text(SANS,t,R-bw,y+bh+(2.6+i*2.8)*u,1.9*u,tx)
     return pg
 # ---------- оборот ----------
 def back():
@@ -193,26 +221,33 @@ SH=HERE/"_shot.js"; SH.write_text("const{chromium}=require('playwright');(async(
 jobs=[]
 def shot(html,o,w,h,s):
     t=OUT/f"_{len(jobs)}.html"; t.write_text(html); jobs.append(dict(u=str(t),o=str(o),w=round(w),h=round(h),s=s))
-pages=[(a["id"],a["nazvanie"],front(a),a) for a in C["aromaty"]]+[("07-oborot","Оборот",back(),None)]
+pages=[(a["id"],a["nazvanie"],wrap_label(a) if WRAP else front(a),a) for a in C["aromaty"]]+([] if WRAP else [("07-oborot","Оборот",back(),None)])
 ok=True
 for i,n,pg,a in pages:
     if a: assert set(a["nazvanie"])<=set("АБЕЙИЛОПРСТУХЬЫДҺ")
     for t,x0,y0,x1,y1,z in pg.box:
         if x0<4*U-.01 or x1>W-4*U+.01 or y0<2.4*U or y1>H-2.2*U: print("  ВНЕ БЕЗОПАСНОЙ ЗОНЫ:",n,t); ok=False
     m=min(b[5] for b in pg.box)
-    if a: print(f'{n}: контраст текста {contrast(a["fon"],a["tekst"]):.1f}, фольги {contrast(a["fon"],FOIL[a["folga"]][0]):.1f}; фото {a["dpi"]} dpi; мин. кегль {m*MM:.1f} pt')
+    if a: print(f'{n}: контраст текста {contrast(a["fon"],a["tekst"]):.1f}{"" if WRAP else ", фольги %.1f"%contrast(a["fon"],FOIL[a["folga"]][0])}; фото {a["dpi"]} dpi; мин. кегль {m*MM:.1f} pt')
     else: print(f'{n}: мин. кегль {m*MM:.1f} pt')
-    pdf(OUT/"tipografiya-cmyk"/f"{i}{TAG}.pdf",f"MICHIK {n} {W}x{H}+{BL} мм CMYK",pg,False); pdf(OUT/"tipografiya-folga"/f"{i}{TAG}.pdf",f"MICHIK {n} {W}x{H}+{BL} мм CMYK+фольга",pg,True)
+    pdf(OUT/"tipografiya-cmyk"/f"{i}{TAG}.pdf",f"MICHIK {n} {W}x{H}+{BL} мм CMYK",pg,False)
+    if not WRAP: pdf(OUT/"tipografiya-folga"/f"{i}{TAG}.pdf",f"MICHIK {n} {W}x{H}+{BL} мм CMYK+фольга",pg,True)
     (OUT/"ishodniki-svg-krivye"/f"{i}.svg").write_text(svg(pg)); (OUT/"ishodniki-svg-tekst"/f"{i}.svg").write_text(svg(pg,True))
     shot("<style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style>"+svg(pg,b=0),OUT/"png-600dpi"/f"{i}.png",W*10,H*10,60/25.4)
 # ---------- общий лист ----------
-g=5; pw=6*W+2*24; one=lambda pg,x,y:f'<svg x="{x}" y="{y}" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{svg(pg,b=0,inner=True)}</svg>'
-hd=Page(); ink=(60,60,65,70); logo(hd,24,14,15,ink); hd.text(TITLE,"АРОМАТЫ НАМЕРЕНИЙ",pw-24,24.5,13,ink,.2,"r"); hd.text(SANS,"Распылите аромат. Загадайте желание. Впустите новое.",pw-24,32,5,ink,0,"r")
-ph=44+H+14; sheet=f'<svg viewBox="0 0 {pw} {ph}"><rect width="{pw}" height="{ph}" fill="#ECE9E2"/>'+svg(hd,b=0,inner=True)+"".join(one(p[2],24+i*W,44) for i,p in enumerate(pages[:6]))+"</svg>"
-shot("<style>body{margin:0}svg{display:block}body>svg{width:100vw;height:100vh}</style>"+sheet,OUT/"kollekciya.png",pw*4,ph*4,2.5)
-gx=(pw-48-4*W)/3; ph2=20+2*H+16+16
-r2=f'<svg viewBox="0 0 {pw} {ph2}"><rect width="{pw}" height="{ph2}" fill="#ECE9E2"/>'+"".join(one(p[2],24+(i%4)*(W+gx),20+(i//4)*(H+16)) for i,p in enumerate(pages))+"</svg>"
-shot("<style>body{margin:0}svg{display:block}body>svg{width:100vw;height:100vh}</style>"+r2,OUT/"kollekciya-s-oborotom.png",pw*4,ph2*4,2)
+one=lambda pg,x,y:f'<svg x="{x}" y="{y}" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{svg(pg,b=0,inner=True)}</svg>'
+if WRAP:
+    ink=(0,0,0,100); css="<style>body{margin:0}svg{display:block}body>svg{width:100vw;height:100vh}</style>"
+    pw=2*W+44; ph=36+3*(H+9)+7; hd=Page(); logo(hd,17,9,13,ink); hd.text(TITLE,"АРОМАТЫ НАМЕРЕНИЙ",pw-17,17.5,10,ink,.2,"r"); hd.text(SANS,"Парфюм для дома",pw-17,24,4.5,ink,0,"r")
+    shot(css+f'<svg viewBox="0 0 {pw} {ph}"><rect width="{pw}" height="{ph}" fill="#C9C9C9"/>'+svg(hd,b=0,inner=True)+"".join(one(p[2],17+(i%2)*(W+10),36+(i//2)*(H+9)) for i,p in enumerate(pages))+"</svg>",OUT/"kollekciya.png",pw*4,ph*4,2.5)
+else:
+    g=5; pw=6*W+2*24;
+    hd=Page(); ink=(60,60,65,70); logo(hd,24,14,15,ink); hd.text(TITLE,"АРОМАТЫ НАМЕРЕНИЙ",pw-24,24.5,13,ink,.2,"r"); hd.text(SANS,"Распылите аромат. Загадайте желание. Впустите новое.",pw-24,32,5,ink,0,"r")
+    ph=44+H+14; sheet=f'<svg viewBox="0 0 {pw} {ph}"><rect width="{pw}" height="{ph}" fill="#ECE9E2"/>'+svg(hd,b=0,inner=True)+"".join(one(p[2],24+i*W,44) for i,p in enumerate(pages[:6]))+"</svg>"
+    shot("<style>body{margin:0}svg{display:block}body>svg{width:100vw;height:100vh}</style>"+sheet,OUT/"kollekciya.png",pw*4,ph*4,2.5)
+    gx=(pw-48-4*W)/3; ph2=20+2*H+16+16
+    r2=f'<svg viewBox="0 0 {pw} {ph2}"><rect width="{pw}" height="{ph2}" fill="#ECE9E2"/>'+"".join(one(p[2],24+(i%4)*(W+gx),20+(i//4)*(H+16)) for i,p in enumerate(pages))+"</svg>"
+    shot("<style>body{margin:0}svg{display:block}body>svg{width:100vw;height:100vh}</style>"+r2,OUT/"kollekciya-s-oborotom.png",pw*4,ph2*4,2)
 subprocess.run(["node",str(SH),json.dumps(jobs)],check=True); SH.unlink()
 for j in jobs: pathlib.Path(j["u"]).unlink()
 for f in(OUT/"png-600dpi").glob("*.png"): im=Image.open(f).convert("RGB"); im.save(f,dpi=(600,600))
