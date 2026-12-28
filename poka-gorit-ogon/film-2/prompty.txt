@@ -8,9 +8,9 @@ Cold moonlight from the upper left, warm amber light from the window. Snow falls
 High-end auteur 3D animated film, restrained cinematic fairytale, tactile materials, realistic fire, soft volumetric light, fine film grain. Palette: deep northern blue, milk white, amber, honey, warm wood. Vertical 9:16, one continuous take, natural unhurried pace.
 
 Негативный промпт:
-cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, excessive magic, ghost, flicker, sudden cuts
+cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, wine, champagne, alcohol bottles, excessive magic, ghost, flicker, sudden cuts
 
-=== СЦЕНА 2. Рождение духа огня (7 с) ===
+=== СЦЕНА 2. Рождение Уот Иччи (7 с) ===
 Кадры: 2-nachalo.jpg, 2-konets.jpg
 
 A real hearth fire burns, logs shift, embers lift. Inside the flames the fire slowly gathers into a human shape: first the line of shoulders, then the face with closed eyes, then the long white beard, woven from pale fire that settles into real hair. His chest rises with a first quiet breath. He opens his eyes, warm and attentive, blinks once and gives a very slight smile. The tips of his beard loosen into small golden sparks that drift upward. The camera pushes in very slowly from waist to chest height.
@@ -22,7 +22,7 @@ The Elder is the man in the reference image, unchanged: calm Sakha elder, high c
 High-end auteur 3D animated film, restrained cinematic fairytale, tactile materials, realistic fire, soft volumetric light, fine film grain. Palette: deep northern blue, milk white, amber, honey, warm wood. Vertical 9:16, one continuous take, natural unhurried pace.
 
 Негативный промпт:
-cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, excessive magic, ghost, flicker, sudden cuts
+cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, wine, champagne, alcohol bottles, excessive magic, ghost, flicker, sudden cuts
 
 === СЦЕНА 3. Древняя семья (8 с) ===
 Кадры: 3-nachalo.jpg
@@ -36,7 +36,7 @@ The Elder is the man in the reference image, unchanged: calm Sakha elder, high c
 High-end auteur 3D animated film, restrained cinematic fairytale, tactile materials, realistic fire, soft volumetric light, fine film grain. Palette: deep northern blue, milk white, amber, honey, warm wood. Vertical 9:16, one continuous take, natural unhurried pace.
 
 Негативный промпт:
-cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, excessive magic, ghost, flicker, sudden cuts
+cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, wine, champagne, alcohol bottles, excessive magic, ghost, flicker, sudden cuts
 
 === СЦЕНА 4. Путешествие искры (8 с) ===
 Кадры: 4-nachalo.jpg, 4-konets.jpg
@@ -48,7 +48,7 @@ Deep blue night outside, the spark is the only warm light until the city appears
 High-end auteur 3D animated film, restrained cinematic fairytale, tactile materials, realistic fire, soft volumetric light, fine film grain. Palette: deep northern blue, milk white, amber, honey, warm wood. Vertical 9:16, one continuous take, natural unhurried pace.
 
 Негативный промпт:
-cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, excessive magic, ghost, flicker, sudden cuts
+cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, wine, champagne, alcohol bottles, excessive magic, ghost, flicker, sudden cuts
 
 === СЦЕНА 5. Девушка зажигает OIU:R (7 с) ===
 Кадры: 5-nachalo.jpg, 5-konets.jpg
@@ -62,7 +62,7 @@ The candle stays exactly as in the start frame: same glass shape and proportions
 High-end auteur 3D animated film, restrained cinematic fairytale, tactile materials, realistic fire, soft volumetric light, fine film grain. Palette: deep northern blue, milk white, amber, honey, warm wood. Vertical 9:16, one continuous take, natural unhurried pace.
 
 Негативный промпт:
-cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, excessive magic, ghost, flicker, sudden cuts
+cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, wine, champagne, alcohol bottles, excessive magic, ghost, flicker, sudden cuts
 
 === СЦЕНА 6. Новый год в семье (6 с) ===
 Кадры: 6-nachalo.jpg
@@ -76,12 +76,12 @@ The Elder is the man in the reference image, unchanged: calm Sakha elder, high c
 High-end auteur 3D animated film, restrained cinematic fairytale, tactile materials, realistic fire, soft volumetric light, fine film grain. Palette: deep northern blue, milk white, amber, honey, warm wood. Vertical 9:16, one continuous take, natural unhurried pace.
 
 Негативный промпт:
-cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, excessive magic, ghost, flicker, sudden cuts
+cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, wine, champagne, alcohol bottles, excessive magic, ghost, flicker, sudden cuts
 
 === СЦЕНА 7. Новый год с друзьями (6 с) ===
 Кадры: 7-nachalo.jpg
 
-Five friends celebrate New Year at a table. They bring their crystal glasses together, the glasses touch once and the drink sways; one laughs with her head back, two turn to each other and speak, the man on the left passes a small wrapped gift across the table. Candle flames glitter in the glass. Behind them the Elder stands in a soft golden glow, looks at the friends and smiles calmly. They do not notice him. The camera slides slowly along the edge of the table from left to right, the candle passing in the foreground.
+Five friends celebrate New Year at a table. They bring their crystal glasses together, the glasses touch once and the bright orange mandarin juice sways; one laughs with her head back, two turn to each other and speak, the man on the left passes a small wrapped gift across the table. Candle flames glitter in the glass. Behind them the Elder stands in a soft golden glow, looks at the friends and smiles calmly. They do not notice him. The camera slides slowly along the edge of the table from left to right, the candle passing in the foreground.
 
 Warm light of candles and small string lights, dark blue shadows at the edges, shallow depth of field. Same five faces and clothes throughout. Every glass is held by one hand, natural hands with five fingers.
 
@@ -90,7 +90,7 @@ The Elder is the man in the reference image, unchanged: calm Sakha elder, high c
 High-end auteur 3D animated film, restrained cinematic fairytale, tactile materials, realistic fire, soft volumetric light, fine film grain. Palette: deep northern blue, milk white, amber, honey, warm wood. Vertical 9:16, one continuous take, natural unhurried pace.
 
 Негативный промпт:
-cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, excessive magic, ghost, flicker, sudden cuts
+cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, wine, champagne, alcohol bottles, excessive magic, ghost, flicker, sudden cuts
 
 === СЦЕНА 8. Финал (6 с) ===
 Кадры: 8-nachalo.jpg
@@ -104,5 +104,5 @@ The candle stays exactly as in the start frame: same glass shape and proportions
 High-end auteur 3D animated film, restrained cinematic fairytale, tactile materials, realistic fire, soft volumetric light, fine film grain. Palette: deep northern blue, milk white, amber, honey, warm wood. Vertical 9:16, one continuous take, natural unhurried pace.
 
 Негативный промпт:
-cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, excessive magic, ghost, flicker, sudden cuts
+cartoon look, plastic skin, morphing faces, changing clothes, extra fingers, deformed hands, extra people, new text, new logos, warped label, oversaturated colours, wine, champagne, alcohol bottles, excessive magic, ghost, flicker, sudden cuts
 
