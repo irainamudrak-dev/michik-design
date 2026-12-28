@@ -2,7 +2,7 @@ import numpy as np,scipy.io.wavfile as w,subprocess
 from scipy.ndimage import gaussian_filter1d as gf
 sr,v=w.read('m2/v.wav'); v=v/32768; _,b=w.read('m2/mix.wav'); b=b/32768; n=len(b); out=np.zeros(n); act=np.zeros(n//480+1)
 rms=lambda x:np.sqrt((x**2).mean()+1e-12)
-P=[(0.10,9.40,.5,1.08),(10.08,13.1,9.3,1),(13.86,17.05,12.5,1),(17.72,23.6,16.1,1),(24.02,27.95,22.7,1),(28.26,32.95,27.3,1),(32.97,35.0,33.1,1),(35.18,len(v)/sr,35.6,1)]
+P=[(.1,7.4,.4,1.08),(8.45,11.05,7.8,1),(12.05,15.05,10.9,1),(15.88,20.5,14.3,1.06),(21.45,27.5,19.2,1.08),(27.88,31.6,25.2,1.05),(32.09,36.6,29.1,1.06),(37.25,39.2,33.7,1),(39.8,len(v)/sr,36.0,1)]
 spans=[]
 for a,z,at,tp in P:
     s=v[int(a*sr):int(z*sr)].copy(); f=int(.02*sr); s[:f]*=np.linspace(0,1,f); s[-f*3:]*=np.linspace(1,0,f*3)
