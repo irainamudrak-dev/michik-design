@@ -1,6 +1,7 @@
 """Электронные сертификаты MICHIK: «Тот самый дуэт» или на сумму, на основе действующих образцов MICHIK.
 python3 make_sertifikat.py [номер] [дата] [сумма]   ->  <номер>.png (2160x2700) и .pdf (A5)
-С суммой (например "3 000 ₽") вместо мастер-класса печатается номинал.
+С суммой (например "3 000 ₽") вместо мастер-класса печатается номинал,
+с текстом через | (например "Мастер-класс|по объёмной картине") печатаются две крупные строки.
 Нужны: pikepdf, opencv-python-headless, numpy, node + playwright."""
 import base64, pathlib, subprocess, sys, tempfile
 import cv2, numpy as np, pikepdf
@@ -9,6 +10,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 NOMER = sys.argv[1] if len(sys.argv) > 1 else "MCH-2026-342"
 DATA = sys.argv[2] if len(sys.argv) > 2 else "25.12.2026"
 SUMMA = sys.argv[3].replace(" ", "\u00a0") if len(sys.argv) > 3 else None
+STROKI = SUMMA.split("|") if SUMMA and "|" in SUMMA else None
 SRC = HERE / "ishodniki"
 
 def face(fam, slug, w, st):
@@ -53,7 +55,8 @@ erase(bg, 2195, 2275, 430, 860)
 erase(bg, 2195, 2275, 980, 1240)
 cv2.imwrite(str(tmp / "bg.png"), bg)
 uri = "data:image/png;base64," + base64.b64encode((tmp / "bg.png").read_bytes()).decode()
-(tmp / "png.html").write_text(page(2160, 2700, ([("s", 1080, 1180, 230, 0, "c", SUMMA)] if SUMMA else [
+(tmp / "png.html").write_text(page(2160, 2700, ([("t", 1080, 1140 + 158 * i, 150, 0, "c", t) for i, t in enumerate(STROKI)] if STROKI else
+    [("s", 1080, 1180, 230, 0, "c", SUMMA)] if SUMMA else [
     ("t", 1080, 1145, 176, 0, "c", "«Тот самый дуэт»"),
     ("t", 1080, 1385, 82, 0, "c", "Мастер-класс по свечеварению"),
     ("t", 1080, 1485, 82, 0, "c", "и созданию декора из гипса"),
@@ -77,7 +80,8 @@ for ins in pikepdf.parse_content_stream(pg):
         blk = None
 pg.Contents = pdf.make_stream(pikepdf.unparse_content_stream(out))
 W, H = 793.28, 560
-(tmp / "pdf.html").write_text(page(W, H, ([("s", 71.8, 300, 72, 0, "l", SUMMA)] if SUMMA else [
+(tmp / "pdf.html").write_text(page(W, H, ([("t", 71.8, 292 + 52 * i, 46, 0, "l", t) for i, t in enumerate(STROKI)] if STROKI else
+    [("s", 71.8, 300, 72, 0, "l", SUMMA)] if SUMMA else [
     ("t", 71.8, 288, 52, 0, "l", "«Тот самый дуэт»"),
     ("t", 71.8, 361, 25, 0, "l", "Мастер-класс по свечеварению"),
     ("t", 71.8, 391, 25, 0, "l", "и созданию декора из гипса"),
